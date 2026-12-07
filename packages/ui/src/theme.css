@@ -1,0 +1,939 @@
+/* Çizer UI teması ve düzeni: koyu/açık tema, duyarlı, dokunmatik */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Segoe UI", "Noto Sans", system-ui, -apple-system, sans-serif;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
+}
+
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: 46px 1fr 28px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Temalar ---------- */
+.app.theme-dark,
+:root[data-theme='dark'] {
+  --bg: #12151a;
+  --panel: #1a1f25;
+  --panel2: #151a20;
+  --border: #2a3038;
+  --text: #d7dce3;
+  --text-dim: #8a93a0;
+  --accent: #2fb6a8;
+  --accent-text: #0b1416;
+  --selection: #f2a33c;
+  --danger: #e0564f;
+  --canvas-bg: #15181d;
+  --input-bg: #10141a;
+}
+
+.app.theme-light {
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --panel2: #f5f7f9;
+  --border: #d5dbe2;
+  --text: #23272e;
+  --text-dim: #6a7380;
+  --accent: #0e9487;
+  --accent-text: #ffffff;
+  --selection: #d18011;
+  --danger: #c7443e;
+  --canvas-bg: #fdfdfd;
+  --input-bg: #ffffff;
+}
+
+/* ---------- Üst çubuk ---------- */
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.brand-name {
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+
+.doc-name {
+  color: var(--text-dim);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.top-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.top-btn:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.view-tabs {
+  display: flex;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.view-tabs button {
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.view-tabs button.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* ---------- Komut satırı ---------- */
+.command-bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 120px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 8px;
+  height: 32px;
+}
+
+.command-prompt {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+}
+
+.command-marker {
+  color: var(--text-dim);
+}
+
+.command-input {
+  flex: 1;
+  min-width: 40px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 13px;
+}
+
+/* ---------- Orta alan ---------- */
+.main-area {
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+/* ---------- Araç çubuğu ---------- */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  width: 50px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 10;
+}
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  flex: none;
+}
+
+.tool-btn:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.tool-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.tool-btn.disabled,
+.tool-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tool-sep {
+  width: 26px;
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+  flex: none;
+}
+
+/* ---------- Görünüm alanı ---------- */
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+.viewport-container {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  background: var(--canvas-bg);
+}
+
+.viewport-slot {
+  position: absolute;
+  inset: 0;
+}
+
+.viewport-slot.hidden {
+  display: none;
+}
+
+.viewport2d,
+.viewport3d {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- 3B üst kontrolleri ---------- */
+.controls3d {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 5;
+}
+
+.seg-group {
+  display: flex;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.seg-btn {
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.section-slider {
+  width: 140px;
+  accent-color: var(--accent);
+}
+
+/* ---------- Yan panel ---------- */
+.side-panel {
+  width: 292px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  min-height: 0;
+  z-index: 12;
+}
+
+.panel-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-tabs button {
+  flex: 1;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel-tabs button.active {
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.panel-content {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.panel-section {
+  padding: 10px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.mini-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel2);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.mini-btn.on {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+
+.icon-btn.off {
+  opacity: 0.4;
+}
+
+.icon-btn.on {
+  color: var(--selection);
+}
+
+.icon-btn.danger:hover {
+  color: var(--danger);
+}
+
+.icon-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* ---------- Katman listesi ---------- */
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.layer-row:hover {
+  background: var(--panel2);
+}
+
+.layer-row.current {
+  border-color: var(--accent);
+}
+
+.layer-current {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--text-dim);
+  flex: none;
+}
+
+.layer-current.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.layer-row input[type='color'] {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  flex: none;
+}
+
+.layer-name {
+  flex: 1;
+  min-width: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layer-name-input {
+  flex: 1;
+  min-width: 40px;
+  background: var(--input-bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 2px 5px;
+  outline: none;
+}
+
+.layer-width {
+  width: 46px;
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px;
+}
+
+/* ---------- Özellik paneli ---------- */
+.prop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.prop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prop-row > span {
+  width: 110px;
+  color: var(--text-dim);
+  flex: none;
+}
+
+.prop-row input,
+.prop-row select {
+  flex: 1;
+  min-width: 0;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  padding: 5px 7px;
+  outline: none;
+}
+
+.prop-row input:focus,
+.prop-row select:focus {
+  border-color: var(--accent);
+}
+
+.prop-row input[type='color'] {
+  padding: 1px;
+  width: 44px;
+  height: 26px;
+  flex: none;
+}
+
+.color-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.prop-hint {
+  margin: 2px 0 0 0;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.prop-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* ---------- Durum çubuğu ---------- */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.status-msg {
+  color: var(--selection);
+  max-width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-coords {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  min-width: 170px;
+}
+
+.status-group {
+  display: flex;
+  gap: 4px;
+}
+
+.status-toggle {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status-toggle.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.status-select select {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.status-layer {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Menüler ---------- */
+.menu-wrap {
+  position: relative;
+}
+
+.dropdown {
+  position: absolute;
+  top: 36px;
+  right: 0;
+  min-width: 210px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  padding: 4px;
+  z-index: 100;
+}
+
+.menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.menu-item:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.menu-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
+.menu-label {
+  padding: 4px 10px;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ---------- Bağlam menüsü ---------- */
+.context-menu {
+  position: fixed;
+  min-width: 210px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  padding: 4px;
+  z-index: 200;
+}
+
+.context-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.context-item:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.context-item.danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.context-hint {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-family: "Cascadia Code", "Consolas", monospace;
+}
+
+/* ---------- Diyaloglar ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+}
+
+.modal {
+  width: min(430px, calc(100vw - 30px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.modal-body p {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.modal-actions button {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.modal-actions button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check-row input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.shortcut-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.shortcut-table td:first-child {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ---------- Kaydırma çubukları ---------- */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- Duyarlı düzen ---------- */
+.panel-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-rows: 46px 1fr 30px;
+  }
+
+  .main-area {
+    flex-direction: column;
+  }
+
+  .toolbar {
+    order: 2;
+    flex-direction: row;
+    width: 100%;
+    height: 54px;
+    padding: 4px 8px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .tool-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tool-sep {
+    width: 1px;
+    height: 26px;
+    margin: 0 4px;
+  }
+
+  .stage {
+    order: 1;
+  }
+
+  .side-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(300px, 84vw);
+    transform: translateX(105%);
+    transition: transform 0.2s ease;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .side-panel.open {
+    transform: translateX(0);
+  }
+
+  .panel-toggle {
+    display: flex;
+  }
+
+  .doc-name {
+    display: none;
+  }
+
+  .status-coords {
+    min-width: 120px;
+  }
+
+  .controls3d {
+    gap: 6px;
+  }
+}
+
+@media (pointer: coarse) {
+  .tool-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .context-menu,
+  .dropdown {
+    font-size: 15px;
+  }
+
+  .context-item {
+    padding: 11px 12px;
+  }
+}

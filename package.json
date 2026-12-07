@@ -1,0 +1,21 @@
+{
+  "name": "cizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Çizer - mimarlar için 2B/3B çizim ve modelleme uygulaması",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @cizer/web",
+    "build": "npm run build -w @cizer/web",
+    "build:all": "npm run build -w @cizer/web && npm run build -w @cizer/desktop && npm run build -w @cizer/mobile",
+    "typecheck": "tsc -p packages/web/tsconfig.json --noEmit && tsc -p packages/desktop/tsconfig.json --noEmit && tsc -p packages/mobile/tsconfig.json --noEmit",
+    "test": "bash scripts/run-tests.sh",
+    "icons": "python3 scripts/gen-icons.py",
+    "preview:sync": "bash scripts/sync-preview.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

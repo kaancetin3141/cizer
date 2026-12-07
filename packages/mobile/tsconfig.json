@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@cizer/core": ["../core/src/index.ts"],
+      "@cizer/ui": ["../ui/src/index.ts"]
+    }
+  },
+  "include": ["src", "capacitor.config.ts", "../../core/src", "../../ui/src"]
+}

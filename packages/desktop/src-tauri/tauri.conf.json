@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Çizer",
+  "version": "0.1.0",
+  "identifier": "app.cizer.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Çizer — 2B/3B Çizim ve Modelleme",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "Mimarlar için 2B/3B çizim ve modelleme",
+    "longDescription": "Çizer; mimarlar, iç mimarlar ve mimarlık öğrencileri için AutoCAD benzeri 2B çizim ve 3B modelleme uygulamasıdır.",
+    "icon": ["icons/icon.png", "icons/icon.ico"]
+  }
+}
