@@ -404,14 +404,16 @@ export function createOffsetTool(): Tool {
     },
     onText(f, text) {
       const t = text.trim().toUpperCase();
-      if ((t === 'N' || t === 'NOKTA' || t === 'T') && !target) {
+      // Nesne mesafeden önce tıklanmışsa mesafe hâlâ bekleniyordur
+      const canSetMode = !target || (distOff == null && !throughMode);
+      if ((t === 'N' || t === 'NOKTA' || t === 'T') && canSetMode) {
         throughMode = true;
         distOff = null;
         promptFor(f);
         return true;
       }
       const num = parseNumber(text);
-      if (num != null && num > 0 && !target) {
+      if (num != null && num > 0 && canSetMode) {
         distOff = num;
         throughMode = false;
         promptFor(f);

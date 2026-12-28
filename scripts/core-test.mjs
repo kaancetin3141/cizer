@@ -4,7 +4,8 @@ import {
   exportSVG, exportPDF, exportDXF, exportOBJ, exportGLTF, serializeDocument, parseDocument,
   importDXF, offsetEntity, trimEntity, hitDistance, computeSnap,
   buildSolidMesh, createWallsFromSelection, History, createSampleDoc,
-} from '/tmp/core-test.mjs';
+  addLayerCmd, removeLayerCmd, removeEntitiesCmd, createOffsetTool,
+} from '../node_modules/.cache/core-test.mjs';
 
 let pass = 0;
 let fail = 0;
@@ -182,6 +183,47 @@ hist.undo(hDoc);
 ok('Geri al', hDoc.entities.length === 1);
 hist.redo(hDoc);
 ok('Yinele', hDoc.entities.length === 2);
+
+// --- katman geri al / yinele ---
+const lDoc = newDocument();
+const lHist = new History();
+lHist.execute(lDoc, addLayerCmd(1));
+const layerId = lDoc.layers.at(-1).id;
+lHist.execute(lDoc, addEntitiesCmd([{ ...line, id: 'k1', layerId }]));
+lDoc.currentLayerId = layerId;
+lHist.undo(lDoc);
+lHist.undo(lDoc);
+ok('Katman geri alınca etkin katman geçerli', lDoc.layers.some((l) => l.id === lDoc.currentLayerId));
+lHist.redo(lDoc);
+lHist.redo(lDoc);
+ok('Yinelemede katman kimliği korunur', lDoc.layers.some((l) => l.id === lDoc.entities[0].layerId));
+
+// --- silmeyi geri alınca sıra korunur ---
+lDoc.layers.push({ ...lDoc.layers[0], id: 'Lson' });
+lHist.execute(lDoc, addEntitiesCmd([{ ...line, id: 'k2', layerId: 'Lson' }]));
+const order = () => [...lDoc.layers, ...lDoc.entities].map((x) => x.id).join();
+const orderBefore = order();
+lHist.execute(lDoc, removeLayerCmd(layerId));
+ok('Katman silinince nesneleri de gider', lDoc.entities.length === 1);
+lHist.undo(lDoc);
+ok('Katman silmeyi geri alma sırası', order() === orderBefore);
+lHist.execute(lDoc, removeEntitiesCmd([lDoc.entities[0]]));
+lHist.undo(lDoc);
+ok('Nesne silmeyi geri alma sırası', order() === orderBefore);
+
+// --- ofset: önce nesne, sonra mesafe ---
+const oDoc = newDocument();
+oDoc.entities.push({ ...line, id: 'o1' });
+const facade = {
+  doc: () => oDoc, worldTol: () => 0.2, currentLayerId: () => 'L0',
+  setPrompt() {}, setPreview() {}, status() {}, execute: (c) => c.exec(oDoc),
+};
+const offsetTool = createOffsetTool();
+offsetTool.onActivate(facade);
+offsetTool.onPointerDown(facade, v(5, 0));
+ok('Ofset mesafesi nesneden sonra yazılabilir', offsetTool.onText(facade, '2'));
+offsetTool.onPointerDown(facade, v(5, 3));
+ok('Ofset oluştu', oDoc.entities.length === 2 && Math.abs(oDoc.entities[1].start.y - 2) < 1e-9);
 
 console.log(`\nSONUÇ: ${pass} başarılı, ${fail} hatalı`);
 if (fail > 0) process.exit(1);

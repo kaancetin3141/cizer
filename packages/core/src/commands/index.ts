@@ -23,18 +23,16 @@ export function addEntitiesCmd(entities: Entity[], label = 'Ekle'): Command {
 }
 
 export function removeEntitiesCmd(entities: Entity[], label = 'Sil'): Command {
-  const snapshot = entities.map(cloneEntity);
+  const ids = new Set(entities.map((e) => e.id));
+  let before: Entity[] = [];
   return {
     label,
     exec(doc) {
-      const ids = new Set(snapshot.map((e) => e.id));
+      before = doc.entities;
       doc.entities = doc.entities.filter((e) => !ids.has(e.id));
     },
     undo(doc) {
-      const ids = new Set(doc.entities.map((e) => e.id));
-      for (const e of snapshot) {
-        if (!ids.has(e.id)) doc.entities.push(cloneEntity(e));
-      }
+      doc.entities = before; // çizim sırası da geri gelsin
     },
   };
 }
@@ -111,12 +109,14 @@ export function addLayerCmd(colorIndex: number, label = 'Katman Ekle'): Command 
   return {
     label,
     exec(doc) {
-      const id = `L${doc.nextId++}`;
-      created = newLayer(id, `Katman ${doc.layers.length}`, colorIndex);
+      // Yinelemede aynı kimlik kullanılır; sonraki komutlar bu katmana bağlı olabilir
+      created ??= newLayer(`L${doc.nextId++}`, `Katman ${doc.layers.length}`, colorIndex);
       doc.layers.push(created);
     },
     undo(doc) {
-      if (created) doc.layers = doc.layers.filter((l) => l.id !== created!.id);
+      if (!created) return;
+      doc.layers = doc.layers.filter((l) => l.id !== created!.id);
+      if (doc.currentLayerId === created.id) doc.currentLayerId = doc.layers[0].id;
     },
   };
 }
@@ -139,28 +139,22 @@ export function updateLayerCmd(id: string, patch: Partial<Layer>, label = 'Katma
 }
 
 export function removeLayerCmd(id: string, label = 'Katman Sil'): Command {
-  let layer: Layer | null = null;
-  let entities: Entity[] | null = null;
-  let currentWas = false;
+  let before: Pick<CizDocument, 'layers' | 'entities' | 'currentLayerId'> | null = null;
   return {
     label,
     exec(doc) {
-      if (doc.layers.length <= 1) return;
-      layer = doc.layers.find((l) => l.id === id) ?? null;
-      if (!layer) return;
-      entities = doc.entities.filter((e) => e.layerId === id).map(cloneEntity);
+      before = null;
+      if (doc.layers.length <= 1 || !doc.layers.some((l) => l.id === id)) return;
+      before = { layers: doc.layers, entities: doc.entities, currentLayerId: doc.currentLayerId };
       doc.entities = doc.entities.filter((e) => e.layerId !== id);
       doc.layers = doc.layers.filter((l) => l.id !== id);
-      if (doc.currentLayerId === id) {
-        currentWas = true;
-        doc.currentLayerId = doc.layers[0].id;
-      }
+      if (doc.currentLayerId === id) doc.currentLayerId = doc.layers[0].id;
     },
     undo(doc) {
-      if (!layer) return;
-      doc.layers.push(layer);
-      for (const e of entities ?? []) doc.entities.push(e);
-      if (currentWas) doc.currentLayerId = id;
+      if (!before) return;
+      const { currentLayerId } = doc;
+      Object.assign(doc, before); // katman ve çizim sırası da geri gelsin
+      if (before.currentLayerId !== id) doc.currentLayerId = currentLayerId;
     },
   };
 }
