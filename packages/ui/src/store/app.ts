@@ -136,6 +136,7 @@ const COMMANDS: Record<string, { tool?: ToolName; action?: string }> = {
 };
 
 const DOC_KEY = 'cizer:doc';
+const PREV_KEY = 'cizer:doc:onceki';
 const SETTINGS_KEY = 'cizer:settings';
 const THEME_KEY = 'cizer:theme';
 
@@ -161,6 +162,7 @@ export class AppStore {
   private listeners = new Set<() => void>();
   version = 0;
   private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private autosaveFailed = false;
   private commandFocus: ((char?: string) => void) | null = null;
 
   constructor() {
@@ -598,9 +600,6 @@ export class AppStore {
 
   removeLayer(id: string): void {
     this.execute(removeLayerCmd(id));
-    if (this.state.doc.currentLayerId === id) {
-      this.state.doc.currentLayerId = this.state.doc.layers[0].id;
-    }
     this.clampSelection();
   }
 
@@ -616,6 +615,7 @@ export class AppStore {
   // ---------- Dosya işlemleri ----------
 
   newDocument(): void {
+    this.keepPrevious();
     this.state.doc = newDocument();
     this.history.clear();
     this.state.selection = [];
@@ -645,7 +645,26 @@ export class AppStore {
     this.setStatus('Örnek plan yüklendi — 3B görünümü deneyin (3B sekmesi)');
   }
 
+  /** Kapatılan çizimi saklar; Dosya menüsünden geri yüklenebilir */
+  private keepPrevious(): void {
+    if (this.state.doc.entities.length === 0) return;
+    try {
+      localStorage.setItem(PREV_KEY, serializeDocument(this.state.doc));
+    } catch { /* yer yoksa eski kopya kalır */ }
+  }
+
+  loadPrevious(): void {
+    try {
+      const raw = localStorage.getItem(PREV_KEY);
+      if (raw) this.loadDocumentText(raw);
+      else this.setStatus('Saklanan önceki çizim yok');
+    } catch (err) {
+      this.setStatus(`Hata: ${(err as Error).message}`);
+    }
+  }
+
   private replaceDoc(doc: CizDocument, warnings: string[]): void {
+    this.keepPrevious();
     this.state.doc = doc;
     this.history.clear();
     this.state.selection = [];
@@ -821,7 +840,12 @@ export class AppStore {
   private autosaveNow(): void {
     try {
       localStorage.setItem(DOC_KEY, serializeDocument(this.state.doc));
-    } catch { /* kota aşımı vb. yoksay */ }
+      this.autosaveFailed = false;
+    } catch {
+      // Her değişiklikte değil, ilk başarısızlıkta uyar
+      if (!this.autosaveFailed) this.setStatus('Otomatik kayıt yapılamadı (depolama dolu olabilir). Çizimi dosyaya kaydedin.');
+      this.autosaveFailed = true;
+    }
   }
 
   private restoreAutosave(): void {

@@ -74,6 +74,7 @@ function FileMenu(): React.ReactElement {
         <div className="dropdown" role="menu">
           {item('Yeni Çizim', () => store.openDialog('new'))}
           {item('Örnek Plan Yükle', () => store.loadSample())}
+          {item('Önceki Çizimi Geri Yükle', () => store.loadPrevious())}
           {item('Aç (JSON)', () => store.openFile())}
           {item('DXF İçe Aktar', () => store.openFile('dxf'))}
           <div className="menu-sep" />

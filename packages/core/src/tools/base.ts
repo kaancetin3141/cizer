@@ -145,7 +145,7 @@ export function parsePointInput(text: string, base: Vec2 | null): PointInput | n
 /** Düz sayı ayrıştırır ("50", "12.5") */
 export function parseNumber(text: string): number | null {
   const m = text.trim().match(/^-?\d+(?:\.\d+)?$/);
-  return m ? parseFloat(m[1]) : null;
+  return m ? parseFloat(m[0]) : null;
 }
 
 /** "<45" biçiminde açı ayrıştırır (derece) */

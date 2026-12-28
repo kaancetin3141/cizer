@@ -184,7 +184,7 @@ export function Dialogs(): React.ReactElement | null {
   if (d.kind === 'new') {
     return (
       <Modal title="Yeni Çizim" onClose={close}>
-        <p>Mevcut çizim kapatılır. Kaydedilmemiş değişiklikler kaybolur.</p>
+        <p>Mevcut çizim kapatılır. Son kapatılan çizim, Dosya menüsündeki “Önceki Çizimi Geri Yükle” ile açılabilir.</p>
         <div className="modal-actions">
           <button type="button" className="primary" onClick={() => store.confirmDialog({})}>Boş Çizim</button>
           <button type="button" className="primary" onClick={() => store.loadSample()}>Örnek Plan (2+1 Daire)</button>
