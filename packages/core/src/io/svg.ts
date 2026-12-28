@@ -1,12 +1,14 @@
 // SVG dışa aktarımı (vektör)
 import { CizDocument } from '../document/types';
+import { angleCCW } from '../geometry/vec2';
 import { collectShapes, shapesBBox } from './shapes';
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function exportSVG(doc: CizDocument): string {
+/** lineScale: küçük resimlerde çizgiyi görünür kılmak için kalınlık çarpanı */
+export function exportSVG(doc: CizDocument, lineScale = 1): string {
   const shapes = collectShapes(doc);
   const bb = shapesBBox(shapes);
   if (!bb) throw new Error('Çizim boş; dışa aktarılacak içerik yok');
@@ -16,7 +18,7 @@ export function exportSVG(doc: CizDocument): string {
   const w = bb.max.x - bb.min.x + margin * 2;
   const h = bb.max.y - bb.min.y + margin * 2;
   const diag = Math.hypot(w, h);
-  const thinW = Math.max(diag * 0.0012, 1e-5);
+  const thinW = Math.max(diag * 0.0012 * lineScale, 1e-5);
   const Y = (y: number) => -y;
   const parts: string[] = [];
 
@@ -34,13 +36,12 @@ export function exportSVG(doc: CizDocument): string {
     parts.push(`<circle cx="${c.center.x}" cy="${Y(c.center.y)}" r="${c.radius}" fill="none" stroke="${c.color}" stroke-width="${thinW}"/>`);
   }
   for (const a of shapes.arcs) {
-    const sweepDeg = a.end - a.start;
-    const largeArc = sweepDeg > Math.PI ? 1 : 0;
-    // dünya CCW -> svg ekranında saat yönü = sweep-flag 1
+    const largeArc = angleCCW(a.start, a.end) > Math.PI ? 1 : 0;
+    // y ekseni çevrildiği için dünya CCW ekranda da CCW kalır = sweep-flag 0
     const p1 = { x: a.center.x + Math.cos(a.start) * a.radius, y: Y(a.center.y + Math.sin(a.start) * a.radius) };
     const p2 = { x: a.center.x + Math.cos(a.end) * a.radius, y: Y(a.center.y + Math.sin(a.end) * a.radius) };
     parts.push(
-      `<path d="M ${p1.x} ${p1.y} A ${a.radius} ${a.radius} 0 ${largeArc} 1 ${p2.x} ${p2.y}" fill="none" stroke="${a.color}" stroke-width="${thinW}"/>`,
+      `<path d="M ${p1.x} ${p1.y} A ${a.radius} ${a.radius} 0 ${largeArc} 0 ${p2.x} ${p2.y}" fill="none" stroke="${a.color}" stroke-width="${thinW}"/>`,
     );
   }
   for (const p of shapes.polylines) {

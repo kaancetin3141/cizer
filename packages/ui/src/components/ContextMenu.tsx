@@ -35,8 +35,11 @@ export function ContextMenu(): React.ReactElement | null {
       { label: 'Kopyala', hint: 'CO', action: () => store.setTool('copy') },
       { label: 'Döndür', hint: 'RO', action: () => store.setTool('rotate') },
       { label: 'Ölçekle', hint: 'S', action: () => store.setTool('scale') },
+      { label: 'Aynala', hint: 'MI', action: () => store.setTool('mirror') },
       { label: 'Ofset', hint: 'O', action: () => store.setTool('offset') },
       { label: 'Kırp', hint: 'TR', action: () => store.setTool('trim') },
+      ...(sel.length > 1 ? [{ label: 'Grupla', action: () => store.groupSelection() }] : []),
+      ...(s.state.doc.entities.some((e) => e.groupId && sel.includes(e.id)) ? [{ label: 'Grubu Çöz', action: () => store.ungroupSelection() }] : []),
       { label: 'Sil', hint: 'Del', action: () => store.deleteSelection(), danger: true },
     );
   } else {

@@ -1,13 +1,14 @@
 // Diyaloglar: duvar/döşeme/çatı/temel nesne oluşturma, ayarlar, yeni, hakkında
 import React, { useState } from 'react';
 import { metersToUnit, defaultWallHeight, defaultWallThickness } from '@cizer/core';
+import { FurnitureDialog, ProjectsDialog, TemplateCards } from './LibraryDialogs';
 import { store, useApp } from '../store/app';
 import { Icon } from './Icons';
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }): React.ReactElement {
+export function Modal({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: React.ReactNode }): React.ReactElement {
   return (
     <div className="modal-overlay" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-label={title}>
+      <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-label={title}>
         <div className="modal-head">
           <span>{title}</span>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Kapat">
@@ -183,17 +184,19 @@ export function Dialogs(): React.ReactElement | null {
 
   if (d.kind === 'new') {
     return (
-      <Modal title="Yeni Çizim" onClose={close}>
-        <p>Mevcut çizim kapatılır. Son kapatılan çizim, Dosya menüsündeki “Önceki Çizimi Geri Yükle” ile açılabilir.</p>
+      <Modal title="Yeni Çizim" onClose={close} wide>
+        <p>Açık çizim Projelerim'de saklanır. Boş başlayın veya bir şablon seçin.</p>
         <div className="modal-actions">
           <button type="button" className="primary" onClick={() => store.confirmDialog({})}>Boş Çizim</button>
-          <button type="button" className="primary" onClick={() => store.loadSample()}>Örnek Plan (2+1 Daire)</button>
           <button type="button" onClick={close}>İptal</button>
         </div>
-        <p className="prop-hint">Örnek plan duvar/döşeme/çatı katıları, mobilya ve ölçüler içerir — 3B görünümle hemen incelenebilir.</p>
+        <TemplateCards />
       </Modal>
     );
   }
+
+  if (d.kind === 'projects') return <ProjectsDialog />;
+  if (d.kind === 'furniture') return <FurnitureDialog />;
 
   if (d.kind === 'about') {
     return (
@@ -207,6 +210,8 @@ export function Dialogs(): React.ReactElement | null {
             <tr><td>L, PL, REC, C, A, T</td><td>Çizgi, çoklu çizgi, dikdörtgen, daire, yay, metin</td></tr>
             <tr><td>DL, DA</td><td>Doğrusal / açısal ölçü</td></tr>
             <tr><td>M, CO, RO, S, O, TR, E</td><td>Taşı, kopyala, döndür, ölçekle, ofset, kırp, sil</td></tr>
+            <tr><td>MI, GRUP, ÇÖZ</td><td>Aynala, grupla, grubu çöz</td></tr>
+            <tr><td>MOBİLYA, PROJELER</td><td>Mobilya kitaplığı, kayıtlı çizimler</td></tr>
             <tr><td>DUVAR, DÖŞEME, ÇATI</td><td>2B seçimden katı oluştur</td></tr>
             <tr><td>KUTU, CYL, PRİZMA, PP</td><td>Temel 3B nesneler, push/pull</td></tr>
             <tr><td>U / REDO</td><td>Geri al / yinele</td></tr>

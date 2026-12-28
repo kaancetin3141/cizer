@@ -35,7 +35,7 @@ cizer/
 
 | Aşama | Kapsam | Durum |
 |---|---|---|
-| 1 | Çekirdek + 2B Web: sonsuz tuval, çizgi/çoklu çizgi/dikdörtgen/daire/yay/metin, seç/taşı/döndür/ölçekle/kopyala/sil/ofset/kırp, ızgara + snap (uç/orta/merkez/kesişim) + ortho, koordinat/uzunluk girişi, katmanlar, doğrusal/açısal ölçü, birim (mm/cm/m) + ölçek, undo/redo, koyu/açık tema, örnek plan yükleme (ÖRNEK komutu) | Tamamlandı |
+| 1 | Çekirdek + 2B Web: sonsuz tuval, çizgi/çoklu çizgi/dikdörtgen/daire/yay/metin, seç/taşı/döndür/ölçekle/kopyala/aynala/sil/ofset/kırp, gruplama, mobilya kitaplığı, plan şablonları, Projelerim, ızgara + snap (uç/orta/merkez/kesişim) + ortho, koordinat/uzunluk girişi, katmanlar, doğrusal/açısal ölçü, birim (mm/cm/m) + ölçek, undo/redo, koyu/açık tema, örnek plan yükleme (ÖRNEK komutu) | Tamamlandı |
 | 2 | 3B: 2B plandan duvar/döşeme/çatı (extrude), kutu/silindir/prizma, push/pull, perspektif/ortografik, tel kafes/gölgeli/gerçekçi, plan/cephe/sol/sağ/izo + kesit düzlemi, 2B-3B ortak model; dışa aktarım PDF/SVG/DXF/PNG/OBJ/glTF, DXF içe aktarma | Tamamlandı |
 | 3 | Masaüstü: Tauri 2 sarmalayıcı — native kaydet/aç diyalogları (dialog + fs eklentileri), ikonlar, tüm paket tip kontrolü ve derlemesi doğrulandı | Kod tamam; derleme Rust gerektirir |
 | 4 | Mobil: Capacitor, dokunmatik jestler (iki parmak zoom/pan, uzun basma = menü), kalem desteği, alt araç çubuğu, Documents'a yerel kayıt (filesystem eklentisi) | Kod tamam; derleme Android Studio/Xcode gerektirir |

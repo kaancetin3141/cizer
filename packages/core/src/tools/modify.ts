@@ -2,11 +2,21 @@
 import { add, angleOf, dist, norm, sub, v, Vec2 } from '../geometry/vec2';
 import { Entity } from '../document/types';
 import { hitDistance, pickEntity, selectInRect } from '../geometry/hit';
-import { offsetEntity, transformEntity, trimEntity } from '../document/ops';
+import { mirrorEntity, offsetEntity, transformEntity, trimEntity } from '../document/ops';
+import { assignNewIds, withGroups } from '../document/groups';
+import { createFurniture, FURNITURE } from '../io/furniture';
 import { addEntitiesCmd, batchCmd, removeEntitiesCmd, replaceEntitiesCmd } from '../commands/index';
 import { snapAngle15 } from './snap';
 import { parseAngleInput, parseNumber, parsePointInput, PointerInfo, Tool, ToolFacade } from './base';
 import { applyOrtho } from './draw';
+
+/** Shift ile tıklama: nesneyi grubuyla birlikte seçime ekler veya çıkarır */
+function toggleHit(f: ToolFacade, id: string): string[] {
+  const sel = f.selection();
+  if (!sel.includes(id)) return [...sel, id];
+  const out = new Set(withGroups(f.doc(), [id]));
+  return sel.filter((i) => !out.has(i));
+}
 
 // ---------- SEÇİM ----------
 
@@ -40,7 +50,7 @@ export function createSelectTool(): Tool {
       if (hit) {
         const sel = f.selection();
         if (e.shift) {
-          f.setSelection(sel.includes(hit.id) ? sel.filter((i) => i !== hit.id) : [...sel, hit.id]);
+          f.setSelection(toggleHit(f, hit.id));
         } else if (!sel.includes(hit.id)) {
           f.setSelection([hit.id]);
         }
@@ -98,9 +108,8 @@ interface TransformState {
 function selectionPhaseClick(f: ToolFacade, p: Vec2, e: PointerInfo): void {
   const hit = pickEntity(f.doc(), p, f.worldTol(10), { excludeLocked: true });
   if (hit) {
-    const sel = f.selection();
     if (e.shift) {
-      f.setSelection(sel.includes(hit.id) ? sel.filter((i) => i !== hit.id) : [...sel, hit.id]);
+      f.setSelection(toggleHit(f, hit.id));
     } else {
       f.setSelection([hit.id]);
     }
@@ -117,7 +126,7 @@ function createTransformTool(
 
   const currentTransform = (): { move?: Vec2; rotate?: { center: Vec2; angle: number }; scale?: { center: Vec2; factor: number } } => {
     if (!st.base || !st.cursor) return {};
-    if (name === 'move') return { move: sub(st.cursor, st.base) };
+    if (name === 'move' || name === 'copy') return { move: sub(st.cursor, st.base) };
     if (name === 'rotate') return { rotate: { center: st.base, angle: st.angle } };
     return { scale: { center: st.base, factor: Math.max(1e-4, st.factor) } };
   };
@@ -150,11 +159,7 @@ function createTransformTool(
     const src = f.selectionEntities();
     if (!st.base || src.length === 0) return;
     if (name === 'copy') {
-      const clones = src.map((e) => {
-        const c = transformEntity(e, currentTransform());
-        c.id = `e${f.doc().nextId++}`;
-        return c;
-      });
+      const clones = assignNewIds(f.doc(), src.map((e) => transformEntity(e, currentTransform())));
       f.execute(addEntitiesCmd(clones, 'Kopyala'));
       f.setSelection(clones.map((c) => c.id));
     } else {
@@ -301,6 +306,138 @@ function createTransformTool(
       return false;
     },
     awaitingInput: () => st.phase !== 'select',
+  };
+}
+
+// ---------- AYNALA ----------
+
+/** Seçimi iki noktadan geçen eksene göre aynalar; asıl nesneler kalır */
+export function createMirrorTool(): Tool {
+  let phase: 'select' | 'first' | 'second' = 'select';
+  let a: Vec2 | null = null;
+
+  const promptFor = (f: ToolFacade): void => {
+    if (phase === 'select') f.setPrompt('AYNALA — Nesneleri seçin, Enter ile onaylayın:');
+    else if (phase === 'first') f.setPrompt('AYNALA — Ayna ekseninin ilk noktası:');
+    else f.setPrompt('AYNALA — Ayna ekseninin ikinci noktası:');
+  };
+  const reset = (f: ToolFacade): void => {
+    a = null;
+    phase = f.selectionEntities().length > 0 ? 'first' : 'select';
+    f.setPreview([]);
+    promptFor(f);
+  };
+  const second = (f: ToolFacade, b: Vec2): void => {
+    if (!a || dist(a, b) < 1e-9) {
+      f.status('Eksen için iki farklı nokta gerekir');
+      return;
+    }
+    const axis: [Vec2, Vec2] = [a, b];
+    const clones = assignNewIds(f.doc(), f.selectionEntities().map((e) => mirrorEntity(e, ...axis)));
+    if (clones.length > 0) {
+      f.execute(addEntitiesCmd(clones, 'Aynala'));
+      f.setSelection(clones.map((c) => c.id));
+    }
+    f.setPreview([]);
+    f.finishTool();
+  };
+
+  return {
+    name: 'mirror',
+    onActivate: reset,
+    onPointerDown(f, p, e) {
+      if (e.button !== 0) return;
+      if (phase === 'select') {
+        selectionPhaseClick(f, p, e);
+      } else if (phase === 'first') {
+        a = p;
+        phase = 'second';
+        promptFor(f);
+      } else if (a) {
+        second(f, applyOrtho(f, p, a));
+      }
+    },
+    onPointerMove(f, p) {
+      if (phase !== 'second' || !a) return;
+      const axis: [Vec2, Vec2] = [a, applyOrtho(f, p, a)];
+      if (dist(...axis) < 1e-9) return;
+      f.setPreview([
+        { kind: 'line', a: axis[0], b: axis[1] },
+        { kind: 'entities', entities: f.selectionEntities().map((e) => mirrorEntity(e, ...axis)) },
+      ]);
+    },
+    onText(f, text) {
+      if (phase === 'select') return false;
+      const pt = parsePointInput(text, a);
+      if (!pt) return false;
+      if (phase === 'first') {
+        a = pt.point;
+        phase = 'second';
+        promptFor(f);
+      } else {
+        second(f, pt.point);
+      }
+      return true;
+    },
+    onKey(f, key) {
+      if (key === 'Escape' && phase === 'second') {
+        reset(f);
+        return true;
+      }
+      if (key === 'Enter' && phase === 'select') {
+        if (f.selectionEntities().length === 0) {
+          f.status('Seçim boş; komut iptal edildi');
+          f.finishTool();
+        } else {
+          reset(f);
+        }
+        return true;
+      }
+      return false;
+    },
+    awaitingInput: () => phase !== 'select',
+  };
+}
+
+// ---------- MOBİLYA ----------
+
+/** Kitaplıktan seçilen parçayı tıklanan noktaya koyar; Esc'e kadar yenileri eklenir */
+export function createFurnitureTool(itemId: string, rotation = 0): Tool {
+  let angle = rotation;
+  let cursor: Vec2 | null = null;
+  const name = FURNITURE.find((i) => i.id === itemId)?.name ?? 'Mobilya';
+  const promptFor = (f: ToolFacade): void => {
+    f.setPrompt(`${name.toLocaleUpperCase('tr')} — Yerini tıklayın (açı için derece yazın, bitirmek için Esc):`);
+  };
+  // Önizleme belgenin kimlik sayacını ilerletmesin
+  const preview = (f: ToolFacade): void => {
+    f.setPreview(cursor ? [{ kind: 'entities', entities: createFurniture({ ...f.doc() }, itemId, cursor, angle) }] : []);
+  };
+  return {
+    name: 'furniture',
+    onActivate(f) {
+      promptFor(f);
+      f.setPreview([]);
+    },
+    onPointerDown(f, p, e) {
+      if (e.button !== 0) return;
+      const parts = createFurniture(f.doc(), itemId, p, angle);
+      f.execute(addEntitiesCmd(parts, name));
+      f.setSelection(parts.map((x) => x.id));
+      f.setPreview([]);
+    },
+    onPointerMove(f, p) {
+      cursor = p;
+      preview(f);
+    },
+    onText(f, text) {
+      const deg = parseNumber(text);
+      if (deg == null) return false;
+      angle = (deg * Math.PI) / 180;
+      preview(f);
+      return true;
+    },
+    awaitingInput: () => true,
   };
 }
 
@@ -490,8 +627,9 @@ export function createEraseTool(): Tool {
     onPointerDown(f, p) {
       const hit = pickEntity(f.doc(), p, f.worldTol(10), { excludeLocked: true });
       if (hit) {
-        f.execute(removeEntitiesCmd([hit], 'Sil'));
-        f.setSelection(f.selection().filter((i) => i !== hit.id));
+        const ids = new Set(withGroups(f.doc(), [hit.id]));
+        f.execute(removeEntitiesCmd(f.doc().entities.filter((e) => ids.has(e.id)), 'Sil'));
+        f.setSelection(f.selection().filter((i) => !ids.has(i)));
       } else {
         f.status('Nesne bulunamadı');
       }
