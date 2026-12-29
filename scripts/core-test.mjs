@@ -331,7 +331,8 @@ const sofas = createFurniture(metrajDoc, 'koltuk3', v(100, 100));
 const sofas2 = assignNewIds(metrajDoc, JSON.parse(JSON.stringify(sofas)));
 metrajDoc.entities.push(...door, ...sofas, ...sofas2);
 const qty = (key, d = metrajDoc) => Math.round((takeoff(d).find((r) => r.key === key)?.qty ?? 0) * 1000) / 1000;
-ok('Metraj: santimetre çizim metreye çevrilir', qty('duvar-uzunluk') === 7 && qty('duvar-yuzey') === 35 && qty('duvar-hacim') === 3.5);
+// 90 cm'lik kapının yarısı duvarın başlangıcından dışarı taşar: yalnız 45 cm düşülür
+ok('Metraj: santimetre çizim metreye çevrilir', qty('duvar-uzunluk') === 7 && qty('duvar-yuzey') === 33.11 && qty('duvar-hacim') === 3.311);
 ok('Metraj: döşeme', qty('doseme-alan') === 12 && qty('doseme-hacim') === 1.2);
 ok('Metraj: kapı ve kopyalanan mobilya adedi', qty('adet-kapi') === 1 && qty('adet-koltuk3') === 2);
 for (const e of metrajDoc.entities) e.groupId = 'hepsi';
@@ -341,6 +342,31 @@ metrajDoc.layers[0].visible = false;
 ok('Metraj: gizli katman sayılmaz', takeoff(metrajDoc).length === 0);
 const studioQty = takeoff(TEMPLATES[0].create());
 ok('Metraj: şablondaki kapılar', studioQty.find((r) => r.key === 'adet-kapi')?.qty === 2);
+
+// --- kapı ve pencere boşluğu ---
+const boslukDoc = (units, closed, ...items) => {
+  const d = newDocument();
+  d.units = units;
+  const k = units === 'cm' ? 100 : 1;
+  d.entities.push({ id: 'e1', layerId: 'L0', type: 'solid', kind: 'wall', path: [v(0, 0), v(5 * k, 0), v(5 * k, 4 * k), v(0, 4 * k)], closedPath: closed, thickness: 0.2 * k, baseZ: 0, height: 2.8 * k });
+  d.nextId = 2;
+  for (const [id, x, y, deg = 0] of items) d.entities.push(...createFurniture(d, id, v(x * k, y * k), (deg * Math.PI) / 180));
+  return d;
+};
+const bosluk = (d, h) => Math.round((takeoff(d, h).find((r) => r.key === 'duvar-bosluk')?.qty ?? 0) * 1000) / 1000;
+for (const units of ['m', 'cm']) {
+  const d = boslukDoc(units, true, ['kapi', 2, 0], ['kapi2', 5, 2, -90], ['pencere', 0, 2, 90]);
+  ok(`Boşluk: kapı, çift kapı ve kapanan kenardaki pencere (${units})`, bosluk(d) === 6.69 && qty('duvar-yuzey', d) === 87.42 && qty('duvar-hacim', d) === 8.742);
+}
+ok('Boşluk: aynalı kapı da duvar yönünde ölçülür', (() => {
+  const d = boslukDoc('m', true, ['kapi', 4.9, 2]);
+  d.entities.push({ id: 'x1', layerId: 'L0', type: 'line', itemId: 'kapi', start: v(2, 0), end: v(2, 0.9) }, { id: 'x2', layerId: 'L0', type: 'arc', center: v(2, 0), radius: 0.9, start: Math.PI / 2, end: Math.PI });
+  return bosluk(d) === 1.89;
+})());
+ok('Boşluk: duvara değmeyen ya da duvara dik duran parça düşülmez', bosluk(boslukDoc('m', true, ['pencere', 2.5, 2], ['pencere', 2.5, 0, 90])) === 0);
+ok('Boşluk: açık bırakılmış kenar düşülmez', bosluk(boslukDoc('m', false, ['kapi', 0, 2, 90])) === 0);
+ok('Boşluk: yükseklik değişir, 0 düşmez, duvardan yüksek olamaz', bosluk(boslukDoc('m', true, ['kapi', 2, 0]), { door: 0, window: 1 }) === 0 && bosluk(boslukDoc('m', true, ['kapi', 2, 0]), { door: 9, window: 1 }) === 2.52);
+ok('Boşluk: şablonda kesilmiş kapılar değil, yalnız pencereler düşülür', bosluk(TEMPLATES[0].create()) === 2.88);
 
 // --- projeler ---
 const mem = new Map();
