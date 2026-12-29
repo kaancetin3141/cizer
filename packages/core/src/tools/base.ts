@@ -19,6 +19,8 @@ export type ToolName =
   | 'rotate'
   | 'scale'
   | 'offset'
+  | 'mirror'
+  | 'furniture'
   | 'trim'
   | 'erase'
   | 'wall'
@@ -64,6 +66,9 @@ export type DialogKind =
   | 'settings'
   | 'new'
   | 'about'
+  | 'projects'
+  | 'furniture'
+  | 'takeoff'
   | 'export';
 
 /** Araçların mağaza (store) ile konuştuğu arayüz */

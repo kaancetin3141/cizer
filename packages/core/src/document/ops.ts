@@ -85,6 +85,68 @@ export function transformEntity<T extends Entity>(src: T, tr: Transform): T {
   return e;
 }
 
+// ---------- Aynalama ----------
+
+/** Varlığı a-b doğrusuna göre aynalar; yazılar okunur kalır */
+export function mirrorEntity<T extends Entity>(src: T, a: Vec2, b: Vec2): T {
+  const e = cloneEntity(src);
+  const axis = angleOf(sub(b, a));
+  const c2 = Math.cos(2 * axis);
+  const s2 = Math.sin(2 * axis);
+  const pt = (p: Vec2): Vec2 => {
+    const d = sub(p, a);
+    return v(a.x + d.x * c2 + d.y * s2, a.y + d.x * s2 - d.y * c2);
+  };
+  switch (e.type) {
+    case 'line':
+      e.start = pt(e.start);
+      e.end = pt(e.end);
+      break;
+    case 'polyline':
+      e.points = e.points.map(pt);
+      break;
+    case 'circle':
+      e.center = pt(e.center);
+      break;
+    case 'arc': {
+      // aynalama yönü çevirir: yay yine saatin tersine tanımlansın diye uçlar yer değiştirir
+      const { start, end } = e;
+      e.center = pt(e.center);
+      e.start = angleNorm(2 * axis - end);
+      e.end = angleNorm(2 * axis - start);
+      break;
+    }
+    case 'text': {
+      const w = e.height * 0.62 * Math.max(1, e.value.length);
+      const box = (rot: number): Vec2 => // sol alt köşeden yazının ortasına
+        v((Math.cos(rot) * w - Math.sin(rot) * e.height) / 2, (Math.sin(rot) * w + Math.cos(rot) * e.height) / 2);
+      const center = pt(add(e.position, box(e.rotation)));
+      let rot = 2 * axis - e.rotation;
+      if (Math.cos(rot) < -1e-9) rot += Math.PI;
+      e.rotation = angleNorm(rot);
+      e.position = sub(center, box(e.rotation));
+      break;
+    }
+    case 'dimLinear':
+      e.a = pt(e.a);
+      e.b = pt(e.b);
+      e.offset = -e.offset;
+      break;
+    case 'dimAngular': {
+      const first = pt(e.a);
+      e.vertex = pt(e.vertex);
+      e.a = pt(e.b);
+      e.b = first;
+      break;
+    }
+    case 'solid':
+      if (e.path) e.path = e.path.map(pt).reverse();
+      if (e.outline) e.outline = e.outline.map(pt).reverse();
+      break;
+  }
+  return e;
+}
+
 // ---------- Ofset ----------
 
 /** Ofset sonucu yeni varlık; katman/kimlik ataması çağırana aittir */

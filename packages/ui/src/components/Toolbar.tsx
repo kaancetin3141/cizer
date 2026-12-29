@@ -30,6 +30,7 @@ const MODIFY_TOOLS: ToolDef[] = [
   { tool: 'copy', icon: 'copy', label: 'Kopyala', key: 'CO' },
   { tool: 'rotate', icon: 'rotate', label: 'Döndür', key: 'RO' },
   { tool: 'scale', icon: 'scale', label: 'Ölçekle', key: 'S' },
+  { tool: 'mirror', icon: 'mirror', label: 'Aynala', key: 'MI' },
   { tool: 'offset', icon: 'offset', label: 'Ofset', key: 'O' },
   { tool: 'trim', icon: 'trim', label: 'Kırp', key: 'TR' },
   { tool: 'erase', icon: 'erase', label: 'Sil', key: 'E' },
@@ -75,6 +76,15 @@ export function Toolbar(): React.ReactElement {
           {DRAW_TOOLS.map((d) => (
             <ToolButton key={d.tool} def={d} active={tool === d.tool} />
           ))}
+          <button
+            type="button"
+            className={`tool-btn${tool === 'furniture' ? ' active' : ''}`}
+            title="Mobilya ve Yapı Kitaplığı (MOBİLYA)"
+            aria-label="Mobilya Kitaplığı"
+            onClick={() => store.openDialog('furniture')}
+          >
+            <Icon name="furniture" />
+          </button>
           <Sep />
           {DIM_TOOLS.map((d) => (
             <ToolButton key={d.tool} def={d} active={tool === d.tool} />

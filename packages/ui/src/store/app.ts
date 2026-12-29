@@ -6,6 +6,8 @@ import {
   addEntitiesCmd, removeEntitiesCmd, setDocPropsCmd, addLayerCmd, updateLayerCmd, removeLayerCmd,
   createLineTool, createPolylineTool, createRectTool, createCircleTool, createArcTool,
   createTextTool, createSelectTool, createTransformTool, createOffsetTool, createTrimTool,
+  createMirrorTool, createFurnitureTool, withGroups, newGroupId, setPropsCmd, batchCmd,
+  ProjectStore, KeyValueStore, TEMPLATES,
   createEraseTool, createDimLinearTool, createDimAngularTool,
   createWallTool, createSlabTool, createRoofTool, createBoxTool, createCylinderTool,
   createPrismTool, createPushPullTool,
@@ -89,6 +91,8 @@ const TOOL_FACTORIES: Record<ToolName, () => Tool> = {
   rotate: () => createTransformTool('rotate', 'DÖNDÜR'),
   scale: () => createTransformTool('scale', 'ÖLÇEKLE'),
   offset: createOffsetTool,
+  mirror: createMirrorTool,
+  furniture: createSelectTool, // placeFurniture seçilen parçayla kurar
   trim: createTrimTool,
   erase: createEraseTool,
   wall: createWallTool,
@@ -115,6 +119,7 @@ const COMMANDS: Record<string, { tool?: ToolName; action?: string }> = {
   RO: { tool: 'rotate' }, 'DÖNDÜR': { tool: 'rotate' }, 'DONDER': { tool: 'rotate' }, ROTATE: { tool: 'rotate' },
   S: { tool: 'scale' }, SC: { tool: 'scale' }, 'ÖLÇEKLE': { tool: 'scale' }, 'OLCEKLE': { tool: 'scale' }, SCALE: { tool: 'scale' },
   O: { tool: 'offset' }, OFSET: { tool: 'offset' }, OFFSET: { tool: 'offset' },
+  MI: { tool: 'mirror' }, AYNA: { tool: 'mirror' }, AYNALA: { tool: 'mirror' }, MIRROR: { tool: 'mirror' },
   TR: { tool: 'trim' }, KIRP: { tool: 'trim' }, TRIM: { tool: 'trim' },
   E: { tool: 'erase' }, 'SİL': { tool: 'erase' }, 'SIL': { tool: 'erase' }, ERASE: { tool: 'erase' }, DEL: { tool: 'erase' },
   DUVAR: { tool: 'wall' }, WALL: { tool: 'wall' },
@@ -132,11 +137,15 @@ const COMMANDS: Record<string, { tool?: ToolName; action?: string }> = {
   'AÇ': { action: 'open' }, 'AC': { action: 'open' }, OPEN: { action: 'open' },
   KAYDET: { action: 'save' }, SAVE: { action: 'save' },
   'DXFİÇE': { action: 'importDxf' }, 'DXFICE': { action: 'importDxf' }, 'DXF': { action: 'importDxf' },
+  'MOBİLYA': { action: 'furniture' }, MOBILYA: { action: 'furniture' },
+  METRAJ: { action: 'takeoff' }, 'MALİYET': { action: 'takeoff' }, MALIYET: { action: 'takeoff' },
+  PROJELER: { action: 'projects' }, 'PROJELERİM': { action: 'projects' }, PROJELERIM: { action: 'projects' },
+  GRUP: { action: 'group' }, GROUP: { action: 'group' }, 'ÇÖZ': { action: 'ungroup' }, 'COZ': { action: 'ungroup' }, UNGROUP: { action: 'ungroup' },
   'ÖRNEK': { action: 'sample' }, ORNEK: { action: 'sample' }, SAMPLE: { action: 'sample' },
 };
 
-const DOC_KEY = 'cizer:doc';
-const PREV_KEY = 'cizer:doc:onceki';
+// Projelerim'den önceki kayıtlar; ilk açılışta projeye çevrilir
+const LEGACY_KEYS = ['cizer:doc:onceki', 'cizer:doc'];
 const SETTINGS_KEY = 'cizer:settings';
 const THEME_KEY = 'cizer:theme';
 
@@ -155,6 +164,17 @@ function defaultSettings(u: Unit): Settings {
   };
 }
 
+/** Tarayıcı depolamaya izin vermiyorsa çizimler yalnızca bellekte kalır */
+function deviceStorage(): KeyValueStore {
+  try {
+    localStorage.getItem(SETTINGS_KEY);
+    return localStorage;
+  } catch {
+    const m = new Map<string, string>();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, x) => void m.set(k, x), removeItem: (k) => void m.delete(k) };
+  }
+}
+
 export class AppStore {
   state: AppState;
   private history = new History();
@@ -163,6 +183,7 @@ export class AppStore {
   version = 0;
   private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
   private autosaveFailed = false;
+  readonly projects = new ProjectStore(deviceStorage());
   private commandFocus: ((char?: string) => void) | null = null;
 
   constructor() {
@@ -291,13 +312,45 @@ export class AppStore {
   setTool(name: ToolName): void {
     if (this.state.toolName === name && name === 'select') return;
     this.tool.onDeactivate?.();
-    this.tool = TOOL_FACTORIES[name]();
+    this.activate(name, TOOL_FACTORIES[name]());
+  }
+
+  private activate(name: ToolName, tool: Tool): void {
+    this.tool = tool;
     this.state.toolName = name;
     this.preview = [];
     this.state.snapMarker = null;
     this.state.prompt = '';
     this.tool.onActivate?.(this.facade);
     this.notify();
+  }
+
+  /** Kitaplıktan parça yerleştirmeye başlar */
+  placeFurniture(itemId: string, rotation: number): void {
+    this.closeDialog();
+    this.setMode('2d');
+    this.tool.onDeactivate?.();
+    this.activate('furniture', createFurnitureTool(itemId, rotation));
+  }
+
+  groupSelection(): void {
+    if (this.state.selection.length < 2) {
+      this.setStatus('Gruplamak için en az iki nesne seçin');
+      return;
+    }
+    const groupId = newGroupId(this.state.doc);
+    this.execute(batchCmd(this.state.selection.map((id) => setPropsCmd(id, { groupId })), 'Grupla'));
+    this.setStatus(`${this.state.selection.length} nesne gruplandı`);
+  }
+
+  ungroupSelection(): void {
+    const ids = this.facade.selectionEntities().filter((e) => e.groupId).map((e) => e.id);
+    if (ids.length === 0) {
+      this.setStatus('Seçimde grup yok');
+      return;
+    }
+    this.execute(batchCmd(ids.map((id) => setPropsCmd(id, { groupId: undefined })), 'Grubu Çöz'));
+    this.setStatus('Grup çözüldü');
   }
 
   toolPointerDown(p: Vec2, e: { shift: boolean; ctrl: boolean; alt: boolean; button: number; pointerType: string; pressure: number }): void {
@@ -359,6 +412,11 @@ export class AppStore {
       case 'save': this.saveJSON(); break;
       case 'importDxf': this.openFile('dxf'); break;
       case 'sample': this.loadSample(); break;
+      case 'furniture': this.openDialog('furniture'); break;
+      case 'takeoff': this.openDialog('takeoff'); break;
+      case 'projects': this.openDialog('projects'); break;
+      case 'group': this.groupSelection(); break;
+      case 'ungroup': this.ungroupSelection(); break;
     }
   }
 
@@ -454,7 +512,7 @@ export class AppStore {
   }
 
   setSelection(ids: string[]): void {
-    this.state.selection = ids.filter((id) => !!getEntity(this.state.doc, id));
+    this.state.selection = withGroups(this.state.doc, ids.filter((id) => !!getEntity(this.state.doc, id)));
     this.notify();
   }
 
@@ -615,7 +673,7 @@ export class AppStore {
   // ---------- Dosya işlemleri ----------
 
   newDocument(): void {
-    this.keepPrevious();
+    if (!this.keepPrevious()) return;
     this.state.doc = newDocument();
     this.history.clear();
     this.state.selection = [];
@@ -639,32 +697,69 @@ export class AppStore {
     this.replaceDoc(doc, warnings);
   }
 
+  loadTemplate(id: string): void {
+    const template = TEMPLATES.find((t) => t.id === id);
+    if (!template) return;
+    if (this.replaceDoc(template.create(), [])) this.setStatus(`${template.name} şablonu açıldı`);
+  }
+
   /** Örnek 2+1 daire planını yükler (duvar/döşeme/çatı katıları dahil) */
   loadSample(): void {
-    this.replaceDoc(createSampleDoc(), []);
-    this.setStatus('Örnek plan yüklendi — 3B görünümü deneyin (3B sekmesi)');
+    if (this.replaceDoc(createSampleDoc(), [])) this.setStatus('Örnek plan yüklendi — 3B görünümü deneyin (3B sekmesi)');
   }
 
-  /** Kapatılan çizimi saklar; Dosya menüsünden geri yüklenebilir */
-  private keepPrevious(): void {
-    if (this.state.doc.entities.length === 0) return;
+  /** Açık çizimi Projelerim'e yazar ve bağını koparır; sıradaki belge yeni proje olur */
+  private keepPrevious(): boolean {
+    if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
     try {
-      localStorage.setItem(PREV_KEY, serializeDocument(this.state.doc));
-    } catch { /* yer yoksa eski kopya kalır */ }
+      this.saveProject();
+      this.projects.setActive(null);
+      return true;
+    } catch {
+      this.closeDialog();
+      this.setStatus('Açık çizim saklanamadı (depolama dolu). Önce dosyaya kaydedin veya Projelerim\'den çizim silin.');
+      return false;
+    }
   }
 
-  loadPrevious(): void {
+  private saveProject(): void {
+    const id = this.projects.activeId;
+    if (!id && this.state.doc.entities.length === 0) return;
+    this.projects.setActive(this.projects.save(id, this.state.doc));
+  }
+
+  openProject(id: string): void {
+    if (id === this.projects.activeId) {
+      this.closeDialog();
+      return;
+    }
     try {
-      const raw = localStorage.getItem(PREV_KEY);
-      if (raw) this.loadDocumentText(raw);
-      else this.setStatus('Saklanan önceki çizim yok');
+      const doc = this.projects.load(id);
+      if (!doc) throw new Error('Çizim bulunamadı');
+      if (this.replaceDoc(doc, [])) this.projects.setActive(id);
     } catch (err) {
       this.setStatus(`Hata: ${(err as Error).message}`);
     }
   }
 
-  private replaceDoc(doc: CizDocument, warnings: string[]): void {
-    this.keepPrevious();
+  duplicateProject(id: string): void {
+    try {
+      if (id === this.projects.activeId) this.saveProject();
+      this.projects.duplicate(id);
+      this.setStatus('Çizim kopyalandı');
+    } catch (err) {
+      this.setStatus(`Kopyalanamadı: ${(err as Error).message}`);
+    }
+  }
+
+  removeProject(id: string): void {
+    if (id === this.projects.activeId) return;
+    this.projects.remove(id);
+    this.setStatus('Çizim silindi');
+  }
+
+  private replaceDoc(doc: CizDocument, warnings: string[]): boolean {
+    if (!this.keepPrevious()) return false;
     this.state.doc = doc;
     this.history.clear();
     this.state.selection = [];
@@ -675,6 +770,7 @@ export class AppStore {
     this.fitView();
     this.bump();
     this.setStatus(warnings.length ? warnings.join(' | ') : 'Çizim yüklendi');
+    return true;
   }
 
   async saveJSON(): Promise<void> {
@@ -839,7 +935,7 @@ export class AppStore {
 
   private autosaveNow(): void {
     try {
-      localStorage.setItem(DOC_KEY, serializeDocument(this.state.doc));
+      this.saveProject();
       this.autosaveFailed = false;
     } catch {
       // Her değişiklikte değil, ilk başarısızlıkta uyar
@@ -850,14 +946,24 @@ export class AppStore {
 
   private restoreAutosave(): void {
     try {
-      const raw = localStorage.getItem(DOC_KEY);
-      if (!raw) return;
-      const { doc } = parseDocument(raw);
-      if (doc.entities.length > 0) {
-        this.state.doc = doc;
-        this.state.status = 'Otomatik kayıt geri yüklendi';
+      for (const key of LEGACY_KEYS) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const { doc } = parseDocument(raw);
+        if (doc.entities.length > 0) this.projects.setActive(this.projects.save(null, doc));
+        localStorage.removeItem(key);
       }
-    } catch { /* bozuk kayıt: yeni belge */ }
+    } catch { /* taşınamayan eski kayıt yerinde kalır */ }
+    try {
+      const id = this.projects.activeId;
+      const doc = id ? this.projects.load(id) : null;
+      if (doc) {
+        this.state.doc = doc;
+        if (doc.entities.length > 0) this.state.status = 'Otomatik kayıt geri yüklendi';
+      }
+    } catch {
+      this.projects.setActive(null); // bozuk kaydın üstüne yazılmaz
+    }
   }
 }
 

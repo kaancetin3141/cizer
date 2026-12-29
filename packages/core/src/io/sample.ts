@@ -29,9 +29,9 @@ export function createSampleDoc(): CizDocument {
   const nextId = (): string => `e${++id}`;
 
   // ---------- üretici yardımcıları ----------
-  const wall = (path: Vec2[]): Entity => ({
+  const wall = (path: Vec2[], closedPath = false): Entity => ({
     type: 'solid', id: nextId(), layerId: lid['Duvar'], kind: 'wall',
-    path, closedPath: false, thickness: 0.2, baseZ: 0, height: 2.8,
+    path, closedPath, thickness: 0.2, baseZ: 0, height: 2.8,
   } as SolidEntity);
 
   const plate = (kind: 'slab' | 'roof', baseZ: number, height: number, margin: number): Entity => ({
@@ -86,7 +86,7 @@ export function createSampleDoc(): CizDocument {
     plate('slab', -0.15, 0.15, 0.3), // döşeme
     plate('roof', 2.8, 0.2, 0.4), // çatı
     // dış duvarlar (kapalı)
-    wall([v(0, 0), v(8, 0), v(8, 6), v(0, 6)]),
+    wall([v(0, 0), v(8, 0), v(8, 6), v(0, 6)], true),
     // yatak odası duvarı (kapı boşluğu 3..4 m)
     wall([v(0, 3.8), v(3, 3.8)]),
     wall([v(4, 3.8), v(8, 3.8)]),

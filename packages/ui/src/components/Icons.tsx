@@ -7,6 +7,7 @@ export type IconName =
   | 'wall' | 'slab' | 'roof' | 'box' | 'cylinder' | 'prism' | 'pushpull'
   | 'layers' | 'eye' | 'eyeOff' | 'lock' | 'unlock' | 'plus' | 'trash' | 'close' | 'menu'
   | 'sun' | 'moon' | 'grid' | 'snap' | 'ortho' | 'fit' | 'file' | 'open' | 'save'
+  | 'mirror' | 'furniture'
   | 'export' | 'import' | 'camera' | 'cameraOrtho' | 'wire' | 'shaded' | 'realistic'
   | 'plan' | 'front' | 'section' | 'iso' | 'settings' | 'info' | 'panel' | 'logo';
 
@@ -27,6 +28,8 @@ const P: Record<IconName, React.ReactNode> = {
   offset: <path d="M6 4c6 2 6 14 0 16M13 4c6 2 6 14 0 16" />,
   trim: <path d="M4 6l16 12M4 18L20 6M9 12l6 0" />,
   erase: <path d="M5 5l14 14M19 5L5 19" />,
+  mirror: <path d="M12 3v3M12 9v3M12 15v3M12 20v1M9 7L3 18h6zM15 7l6 11h-6z" />,
+  furniture: <path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v6H3zM6 18v2M18 18v2" />,
   undo: <path d="M8 5L4 9l4 4M4 9h9a5 5 0 0 1 0 10h-3" />,
   redo: <path d="M16 5l4 4-4 4M20 9h-9a5 5 0 0 0 0 10h3" />,
   wall: <path d="M3 8h18M3 16h18M3 8v8M21 8v8M9 8v8M15 8v8" />,

@@ -5,6 +5,9 @@ import {
   importDXF, offsetEntity, trimEntity, hitDistance, computeSnap,
   buildSolidMesh, createWallsFromSelection, History, createSampleDoc,
   addLayerCmd, removeLayerCmd, removeEntitiesCmd, createOffsetTool,
+  mirrorEntity, withGroups, assignNewIds, createTransformTool, createMirrorTool, createFurniture, createFurnitureTool,
+  takeoff, takeoffTotal, takeoffCSV,
+  FURNITURE, TEMPLATES, ProjectStore, entityBBox, pickEntity,
 } from '../node_modules/.cache/core-test.mjs';
 
 let pass = 0;
@@ -224,6 +227,137 @@ offsetTool.onPointerDown(facade, v(5, 0));
 ok('Ofset mesafesi nesneden sonra yazılabilir', offsetTool.onText(facade, '2'));
 offsetTool.onPointerDown(facade, v(5, 3));
 ok('Ofset oluştu', oDoc.entities.length === 2 && Math.abs(oDoc.entities[1].start.y - 2) < 1e-9);
+
+// --- yardımcılar ---
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const at = (p, x, y) => near(p.x, x) && near(p.y, y);
+const facadeFor = (d) => {
+  let sel = [];
+  const f = {
+    doc: () => d, worldTol: () => 0.2, currentLayerId: () => d.currentLayerId, ortho: () => false,
+    selection: () => sel, selectionEntities: () => d.entities.filter((e) => sel.includes(e.id)),
+    setSelection: (ids) => { sel = withGroups(d, ids); },
+    setPrompt() {}, setPreview() {}, status() {}, setHover() {}, finishTool() {}, execute: (c) => c.exec(d),
+  };
+  return f;
+};
+const left = { button: 0, shift: false };
+
+// --- kopyala: kopya hedefe gider, asıl yerinde kalır ---
+const cDoc = newDocument();
+cDoc.entities.push({ ...line, id: 'c1' });
+const cf = facadeFor(cDoc);
+cf.setSelection(['c1']);
+const copy = createTransformTool('copy', 'KOPYALA');
+copy.onActivate(cf);
+copy.onPointerDown(cf, v(0, 0), left);
+copy.onPointerDown(cf, v(3, 4), left);
+ok('Kopya hedefe taşınır', cDoc.entities.length === 2 && at(cDoc.entities[1].start, 3, 4) && at(cDoc.entities[0].start, 0, 0));
+
+// --- aynala ---
+const M = (e) => mirrorEntity(e, v(0, 0), v(0, 5)); // y ekseni
+ok('Çizgi aynası', at(M(line).end, -10, 0));
+const mArc = M({ type: 'arc', id: 'a', layerId: 'L0', center: v(2, 0), radius: 1, start: 0, end: Math.PI / 2 });
+ok('Yay aynası', at(mArc.center, -2, 0) && near(mArc.start, Math.PI / 2) && near(mArc.end, Math.PI));
+const mText = M({ ...text, position: v(2, 0), height: 1, value: 'AB' });
+ok('Yazı aynada okunur kalır', near(mText.rotation, 0) && at(mText.position, -2 - 1.24, 0));
+const dText = mirrorEntity({ ...text, position: v(0, 2), height: 1, value: 'AB' }, v(0, 0), v(5, 0));
+ok('Yazı yatay eksende baş aşağı olmaz', near(dText.rotation, 0) && at(dText.position, 0, -3));
+ok('Ölçü aynası', near(M(dim).offset, -1.5) && at(M(dim).b, -10, 0));
+const twice = M(M({ type: 'dimAngular', id: 'd', layerId: 'L0', vertex: v(1, 1), a: v(3, 1), b: v(1, 4), radius: 1 }));
+ok('İki kez aynalama aslını verir', at(twice.vertex, 1, 1) && at(twice.a, 3, 1) && at(twice.b, 1, 4));
+const mDoc = newDocument();
+mDoc.entities.push({ ...line, id: 'm1' });
+const mf = facadeFor(mDoc);
+mf.setSelection(['m1']);
+const mirror = createMirrorTool();
+mirror.onActivate(mf);
+mirror.onPointerDown(mf, v(0, 1), left);
+mirror.onPointerDown(mf, v(1, 1), left);
+ok('Aynala aracı', mDoc.entities.length === 2 && at(mDoc.entities[1].start, 0, 2));
+
+// --- SVG yayı doğru tarafa kıvrılır ---
+const aDoc = newDocument();
+aDoc.entities.push({ type: 'arc', id: 'a', layerId: 'L0', center: v(0, 0), radius: 1, start: 0, end: Math.PI / 2 });
+ok('SVG yay yönü', / 0 0 0 /.test(exportSVG(aDoc).match(/A [^"]+/)[0]));
+
+// --- mobilya ve gruplar ---
+for (const unit of ['m', 'cm', 'mm']) {
+  const fDoc = newDocument();
+  fDoc.units = unit;
+  const parts = createFurniture(fDoc, 'yatak2', v(0, 0), Math.PI / 2);
+  const bb = parts.map(entityBBox).reduce((a, b) => ({
+    min: v(Math.min(a.min.x, b.min.x), Math.min(a.min.y, b.min.y)), max: v(Math.max(a.max.x, b.max.x), Math.max(a.max.y, b.max.y)),
+  }));
+  const k = { m: 1, cm: 100, mm: 1000 }[unit];
+  ok(`Yatak ölçüsü (${unit})`, Math.abs(bb.max.x - bb.min.x - 2 * k) < 1e-6 && Math.abs(bb.max.y - bb.min.y - 1.6 * k) < 1e-6);
+}
+ok('Kitaplık kimlikleri tekil', new Set(FURNITURE.map((f) => f.id)).size === FURNITURE.length);
+const gDoc = newDocument();
+const gf = facadeFor(gDoc);
+const placer = createFurnitureTool('masa4');
+placer.onActivate(gf);
+placer.onPointerMove(gf, v(1, 1), left);
+const before = gDoc.nextId;
+placer.onPointerMove(gf, v(2, 2), left);
+ok('Önizleme kimlik harcamaz', gDoc.nextId === before && gDoc.entities.length === 0);
+placer.onPointerDown(gf, v(2, 2), left);
+const size = gDoc.entities.length;
+ok('Mobilya grup olarak seçilir', size > 1 && withGroups(gDoc, [gDoc.entities[0].id]).length === size);
+const clones = assignNewIds(gDoc, JSON.parse(JSON.stringify(gDoc.entities)));
+ok('Kopya ayrı grup olur', clones[0].groupId !== gDoc.entities[0].groupId && new Set(clones.map((c) => c.groupId)).size === 1);
+
+// --- şablonlar ---
+for (const t of TEMPLATES) {
+  const d = t.create();
+  const ids = d.entities.map((e) => e.id);
+  ok(`Şablon ${t.id}: kimlikler tekil`, new Set(ids).size === ids.length);
+  ok(`Şablon ${t.id}: katmanlar geçerli`, d.entities.every((e) => d.layers.some((l) => l.id === e.layerId)));
+  ok(`Şablon ${t.id}: kaydet/aç`, parseDocument(serializeDocument(d)).doc.entities.length === ids.length);
+}
+const studio = TEMPLATES[0].create();
+ok('Döşeme üstündeki mobilya seçilebilir', pickEntity(studio, v(4.05, 4.5), 0.1)?.name === 'Çift kişilik yatak');
+
+// --- metraj ---
+const metrajDoc = newDocument();
+metrajDoc.units = 'cm';
+metrajDoc.entities.push(
+  { id: 'e1', layerId: 'L0', type: 'solid', kind: 'wall', path: [v(0, 0), v(400, 0), v(400, 300)], closedPath: false, thickness: 20, baseZ: 0, height: 250 },
+  { id: 'e2', layerId: 'L0', type: 'solid', kind: 'slab', outline: [v(0, 0), v(400, 0), v(400, 300), v(0, 300)], baseZ: 0, height: 10 },
+);
+metrajDoc.nextId = 3;
+const door = createFurniture(metrajDoc, 'kapi', v(0, 0));
+const sofas = createFurniture(metrajDoc, 'koltuk3', v(100, 100));
+const sofas2 = assignNewIds(metrajDoc, JSON.parse(JSON.stringify(sofas)));
+metrajDoc.entities.push(...door, ...sofas, ...sofas2);
+const qty = (key, d = metrajDoc) => Math.round((takeoff(d).find((r) => r.key === key)?.qty ?? 0) * 1000) / 1000;
+ok('Metraj: santimetre çizim metreye çevrilir', qty('duvar-uzunluk') === 7 && qty('duvar-yuzey') === 35 && qty('duvar-hacim') === 3.5);
+ok('Metraj: döşeme', qty('doseme-alan') === 12 && qty('doseme-hacim') === 1.2);
+ok('Metraj: kapı ve kopyalanan mobilya adedi', qty('adet-kapi') === 1 && qty('adet-koltuk3') === 2);
+for (const e of metrajDoc.entities) e.groupId = 'hepsi';
+ok('Metraj: birlikte gruplamak adedi bozmaz', qty('adet-koltuk3') === 2 && qty('adet-koltuk3', parseDocument(serializeDocument(metrajDoc)).doc) === 2);
+ok('Metraj: toplam ve CSV', takeoffTotal(takeoff(metrajDoc), { 'doseme-alan': 100.5 }) === 1206 && takeoffCSV(takeoff(metrajDoc), { 'doseme-alan': 100.5 }).includes('Döşeme alanı;12,00;m²;100,50;1206,00'));
+metrajDoc.layers[0].visible = false;
+ok('Metraj: gizli katman sayılmaz', takeoff(metrajDoc).length === 0);
+const studioQty = takeoff(TEMPLATES[0].create());
+ok('Metraj: şablondaki kapılar', studioQty.find((r) => r.key === 'adet-kapi')?.qty === 2);
+
+// --- projeler ---
+const mem = new Map();
+const kv = { getItem: (k) => mem.get(k) ?? null, setItem: (k, x) => mem.set(k, x), removeItem: (k) => mem.delete(k) };
+const ps = new ProjectStore(kv);
+const p1 = ps.save(null, { ...newDocument(), name: 'Ev' }, 1000);
+const p2 = ps.save(null, { ...newDocument(), name: 'Ofis' }, 1000);
+ok('Aynı anda iki proje ayrı kalır', p1 !== p2 && ps.list().length === 2);
+ps.save(p1, { ...newDocument(), name: 'Ev 2' }, 2000);
+ok('Kaydet üstüne yazar, en yeni başta', ps.list().length === 2 && ps.list()[0].name === 'Ev 2' && ps.load(p1).name === 'Ev 2');
+const p3 = ps.duplicate(p1, 3000);
+ok('Kopya proje', ps.load(p3).name === 'Ev 2 (kopya)' && ps.list().length === 3);
+ps.setActive(p1);
+ps.remove(p1);
+ok('Silinen proje gider', ps.load(p1) === null && ps.activeId === null && ps.list().length === 2);
+kv.setItem('cizer:projeler', 'bozuk');
+ok('Bozuk dizin çökertmez', ps.list().length === 0);
 
 console.log(`\nSONUÇ: ${pass} başarılı, ${fail} hatalı`);
 if (fail > 0) process.exit(1);

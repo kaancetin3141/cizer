@@ -100,16 +100,22 @@ export interface PickOptions {
 export function pickEntity(doc: CizDocument, p: Vec2, tol: number, opts: PickOptions = {}): Entity | null {
   let best: Entity | null = null;
   let bestD = Infinity;
+  let bestArea = Infinity;
   for (const e of doc.entities) {
     const layer = doc.layers.find((l) => l.id === e.layerId);
     if (opts.visibleOnly !== false && layer && !layer.visible) continue;
     if (opts.excludeLocked && layer?.locked) continue;
     const bb = entityBBox(e);
     if (!bboxContains(bb, p, tol + Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y))) continue;
-    const d = hitDistance(e, p);
-    if (d <= tol && d < bestD) {
+    let d = hitDistance(e, p);
+    if (d > tol) continue;
+    // Katının içine tıklamak en zayıf eşleşmedir: döşeme, üstündeki nesneleri örtmesin
+    if (e.type === 'solid' && d === 0) d = tol;
+    const area = (bb.max.x - bb.min.x) * (bb.max.y - bb.min.y);
+    if (d < bestD || (d === bestD && area < bestArea)) {
       best = e;
       bestD = d;
+      bestArea = area;
     }
   }
   return best;
