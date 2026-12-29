@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { CizDocument, exportSVG, FURNITURE, furniturePreviewDoc, TEMPLATES } from '@cizer/core';
 import { store, useApp } from '../store/app';
 import { Modal } from './Dialogs';
+import { evplanUrl } from './TakeoffDialog';
 
 /** Çizimin küçük resmi; boş veya bozuk çizimde null */
 function thumb(make: () => CizDocument | null, lineScale: number): string | null {
@@ -77,7 +78,12 @@ export function ProjectsDialog(): React.ReactElement {
       <p className="prop-hint">
         Çizimler bu cihazda, bu tarayıcıda saklanır. Başka cihaza taşımak için Dosya menüsünden JSON olarak kaydedin.
       </p>
-      {list.length === 0 && <p>Henüz kayıtlı çizim yok. Çizmeye başlayınca burada görünür.</p>}
+      {list.length === 0 && (
+        <div className="empty-art">
+          <img src={evplanUrl} alt="" width={160} height={160} />
+          <p>Henüz kayıtlı çizim yok. Çizmeye başlayınca burada görünür.</p>
+        </div>
+      )}
       <div className="card-grid">
         {list.map((p) => (
           <div key={p.id} className={`card${p.id === active ? ' current' : ''}`}>

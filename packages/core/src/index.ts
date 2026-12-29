@@ -16,6 +16,7 @@ export * from './solid/mesh';
 export * from './io/json';
 export * from './io/sample';
 export * from './io/furniture';
+export * from './io/takeoff';
 export * from './io/templates';
 export * from './io/projects';
 export * from './io/shapes';

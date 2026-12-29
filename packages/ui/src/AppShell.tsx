@@ -76,6 +76,7 @@ function FileMenu(): React.ReactElement {
           {item('Projelerim', () => store.openDialog('projects'))}
           {item('Aç (JSON)', () => store.openFile())}
           {item('DXF İçe Aktar', () => store.openFile('dxf'))}
+          {item('Metraj ve Maliyet', () => store.openDialog('takeoff'))}
           <div className="menu-sep" />
           {item('Kaydet (JSON)', () => store.saveJSON())}
           <div className="menu-label">Dışa Aktar</div>

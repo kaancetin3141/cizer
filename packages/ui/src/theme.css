@@ -957,6 +957,65 @@ body {
   width: min(680px, calc(100vw - 30px));
 }
 
+/* ---------- Metraj ---------- */
+
+.empty-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+.takeoff {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.takeoff th,
+.takeoff td {
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.takeoff .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.takeoff thead th {
+  color: var(--text-dim);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.takeoff-group th {
+  padding-top: 14px;
+  color: var(--accent);
+}
+
+.takeoff input {
+  width: 84px;
+  min-height: 32px;
+  padding: 0 6px;
+  text-align: right;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.takeoff-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 6px;
+  font-size: 16px;
+}
+
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

@@ -104,8 +104,9 @@ export function createFurniture(doc: CizDocument, itemId: string, at: Vec2, rota
   const drafts = item.build();
   const groupId = drafts.length > 1 ? newGroupId(doc) : undefined;
   const zero = v(0, 0);
-  return drafts.map((d) => {
+  return drafts.map((d, i) => {
     const e = { ...d, id: `e${doc.nextId++}`, layerId: doc.currentLayerId } as unknown as Entity;
+    if (i === 0) e.itemId = item.id;
     if (groupId) e.groupId = groupId;
     if (e.type === 'solid') e.name = item.name;
     const scaled = transformEntity(e, { scale: { center: zero, factor: metersToUnit(1, doc.units) } });

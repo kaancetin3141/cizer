@@ -17,6 +17,7 @@ export interface BaseEntity {
   layerId: string;
   color?: string; // tanımsızsa katman rengi
   lineWidth?: number;
+  itemId?: string; // kitaplık parçası; yalnız parçanın ilk nesnesinde bulunur, metraj bununla sayar
   groupId?: string; // aynı gruptakiler birlikte seçilir
 }
 

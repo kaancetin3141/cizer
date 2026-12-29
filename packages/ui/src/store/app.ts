@@ -138,6 +138,7 @@ const COMMANDS: Record<string, { tool?: ToolName; action?: string }> = {
   KAYDET: { action: 'save' }, SAVE: { action: 'save' },
   'DXFİÇE': { action: 'importDxf' }, 'DXFICE': { action: 'importDxf' }, 'DXF': { action: 'importDxf' },
   'MOBİLYA': { action: 'furniture' }, MOBILYA: { action: 'furniture' },
+  METRAJ: { action: 'takeoff' }, 'MALİYET': { action: 'takeoff' }, MALIYET: { action: 'takeoff' },
   PROJELER: { action: 'projects' }, 'PROJELERİM': { action: 'projects' }, PROJELERIM: { action: 'projects' },
   GRUP: { action: 'group' }, GROUP: { action: 'group' }, 'ÇÖZ': { action: 'ungroup' }, 'COZ': { action: 'ungroup' }, UNGROUP: { action: 'ungroup' },
   'ÖRNEK': { action: 'sample' }, ORNEK: { action: 'sample' }, SAMPLE: { action: 'sample' },
@@ -412,6 +413,7 @@ export class AppStore {
       case 'importDxf': this.openFile('dxf'); break;
       case 'sample': this.loadSample(); break;
       case 'furniture': this.openDialog('furniture'); break;
+      case 'takeoff': this.openDialog('takeoff'); break;
       case 'projects': this.openDialog('projects'); break;
       case 'group': this.groupSelection(); break;
       case 'ungroup': this.ungroupSelection(); break;

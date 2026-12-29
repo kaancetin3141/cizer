@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { metersToUnit, defaultWallHeight, defaultWallThickness } from '@cizer/core';
 import { FurnitureDialog, ProjectsDialog, TemplateCards } from './LibraryDialogs';
+import { TakeoffDialog } from './TakeoffDialog';
 import { store, useApp } from '../store/app';
 import { Icon } from './Icons';
 
@@ -196,6 +197,7 @@ export function Dialogs(): React.ReactElement | null {
   }
 
   if (d.kind === 'projects') return <ProjectsDialog />;
+  if (d.kind === 'takeoff') return <TakeoffDialog />;
   if (d.kind === 'furniture') return <FurnitureDialog />;
 
   if (d.kind === 'about') {
@@ -212,6 +214,7 @@ export function Dialogs(): React.ReactElement | null {
             <tr><td>M, CO, RO, S, O, TR, E</td><td>Taşı, kopyala, döndür, ölçekle, ofset, kırp, sil</td></tr>
             <tr><td>MI, GRUP, ÇÖZ</td><td>Aynala, grupla, grubu çöz</td></tr>
             <tr><td>MOBİLYA, PROJELER</td><td>Mobilya kitaplığı, kayıtlı çizimler</td></tr>
+            <tr><td>METRAJ</td><td>Uzunluk, alan, adet ve yaklaşık maliyet</td></tr>
             <tr><td>DUVAR, DÖŞEME, ÇATI</td><td>2B seçimden katı oluştur</td></tr>
             <tr><td>KUTU, CYL, PRİZMA, PP</td><td>Temel 3B nesneler, push/pull</td></tr>
             <tr><td>U / REDO</td><td>Geri al / yinele</td></tr>

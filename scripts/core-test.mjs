@@ -6,6 +6,7 @@ import {
   buildSolidMesh, createWallsFromSelection, History, createSampleDoc,
   addLayerCmd, removeLayerCmd, removeEntitiesCmd, createOffsetTool,
   mirrorEntity, withGroups, assignNewIds, createTransformTool, createMirrorTool, createFurniture, createFurnitureTool,
+  takeoff, takeoffTotal, takeoffCSV,
   FURNITURE, TEMPLATES, ProjectStore, entityBBox, pickEntity,
 } from '../node_modules/.cache/core-test.mjs';
 
@@ -316,6 +317,30 @@ for (const t of TEMPLATES) {
 }
 const studio = TEMPLATES[0].create();
 ok('Döşeme üstündeki mobilya seçilebilir', pickEntity(studio, v(4.05, 4.5), 0.1)?.name === 'Çift kişilik yatak');
+
+// --- metraj ---
+const metrajDoc = newDocument();
+metrajDoc.units = 'cm';
+metrajDoc.entities.push(
+  { id: 'e1', layerId: 'L0', type: 'solid', kind: 'wall', path: [v(0, 0), v(400, 0), v(400, 300)], closedPath: false, thickness: 20, baseZ: 0, height: 250 },
+  { id: 'e2', layerId: 'L0', type: 'solid', kind: 'slab', outline: [v(0, 0), v(400, 0), v(400, 300), v(0, 300)], baseZ: 0, height: 10 },
+);
+metrajDoc.nextId = 3;
+const door = createFurniture(metrajDoc, 'kapi', v(0, 0));
+const sofas = createFurniture(metrajDoc, 'koltuk3', v(100, 100));
+const sofas2 = assignNewIds(metrajDoc, JSON.parse(JSON.stringify(sofas)));
+metrajDoc.entities.push(...door, ...sofas, ...sofas2);
+const qty = (key, d = metrajDoc) => Math.round((takeoff(d).find((r) => r.key === key)?.qty ?? 0) * 1000) / 1000;
+ok('Metraj: santimetre çizim metreye çevrilir', qty('duvar-uzunluk') === 7 && qty('duvar-yuzey') === 35 && qty('duvar-hacim') === 3.5);
+ok('Metraj: döşeme', qty('doseme-alan') === 12 && qty('doseme-hacim') === 1.2);
+ok('Metraj: kapı ve kopyalanan mobilya adedi', qty('adet-kapi') === 1 && qty('adet-koltuk3') === 2);
+for (const e of metrajDoc.entities) e.groupId = 'hepsi';
+ok('Metraj: birlikte gruplamak adedi bozmaz', qty('adet-koltuk3') === 2 && qty('adet-koltuk3', parseDocument(serializeDocument(metrajDoc)).doc) === 2);
+ok('Metraj: toplam ve CSV', takeoffTotal(takeoff(metrajDoc), { 'doseme-alan': 100.5 }) === 1206 && takeoffCSV(takeoff(metrajDoc), { 'doseme-alan': 100.5 }).includes('Döşeme alanı;12,00;m²;100,50;1206,00'));
+metrajDoc.layers[0].visible = false;
+ok('Metraj: gizli katman sayılmaz', takeoff(metrajDoc).length === 0);
+const studioQty = takeoff(TEMPLATES[0].create());
+ok('Metraj: şablondaki kapılar', studioQty.find((r) => r.key === 'adet-kapi')?.qty === 2);
 
 // --- projeler ---
 const mem = new Map();

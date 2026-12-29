@@ -68,6 +68,7 @@ export type DialogKind =
   | 'about'
   | 'projects'
   | 'furniture'
+  | 'takeoff'
   | 'export';
 
 /** Araçların mağaza (store) ile konuştuğu arayüz */
