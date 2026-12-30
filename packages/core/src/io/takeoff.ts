@@ -3,6 +3,7 @@ import { CizDocument, SolidEntity, entityLayer, metersToUnit } from '../document
 import { polygonArea } from '../geometry/geom';
 import { Vec2 } from '../geometry/vec2';
 import { FURNITURE } from './furniture';
+import { DEFAULT_OPENINGS, OpeningHeights, wallOpenings } from './openings';
 
 export interface TakeoffRow {
   key: string; // birim fiyat bu anahtarla saklanır
@@ -10,6 +11,7 @@ export interface TakeoffRow {
   label: string;
   qty: number;
   unit: 'm' | 'm²' | 'm³' | 'adet';
+  info?: true; // yalnız bilgi satırı, fiyatı yoktur
 }
 
 function pathLength(pts: Vec2[], closed: boolean): number {
@@ -26,8 +28,8 @@ function pathLength(pts: Vec2[], closed: boolean): number {
 const ITEM_BY_NAME = new Map(FURNITURE.map((f) => [f.name, f]));
 const ITEM_BY_ID = new Map(FURNITURE.map((f) => [f.id, f]));
 
-/** Yalnız görünür katmanlar sayılır. Duvarlardan kapı ve pencere boşluğu düşülmez. */
-export function takeoff(doc: CizDocument): TakeoffRow[] {
+/** Yalnız görünür katmanlar sayılır. Duvar yüzeyi ve hacminden kapı ve pencere boşlukları düşülür. */
+export function takeoff(doc: CizDocument, openings: OpeningHeights = DEFAULT_OPENINGS): TakeoffRow[] {
   const m = metersToUnit(1, doc.units); // 1 metre kaç birim
   const rows = new Map<string, TakeoffRow>();
   const add = (key: string, group: string, label: string, unit: TakeoffRow['unit'], qty: number): void => {
@@ -74,6 +76,14 @@ export function takeoff(doc: CizDocument): TakeoffRow[] {
   // Kimliksiz eski çizimler: parça adından ve gruptan sayılır
   for (const [id, groups] of legacy) {
     if (!rows.has(`adet-${id}`)) add(`adet-${id}`, 'Mobilya ve yapı elemanı', ITEM_BY_ID.get(id)!.name, 'adet', groups.size);
+  }
+
+  const cut = wallOpenings(doc, visible, openings);
+  if (cut.area > 0) {
+    rows.get('duvar-yuzey')!.qty -= cut.area * 2;
+    const volume = rows.get('duvar-hacim');
+    if (volume) volume.qty -= cut.volume;
+    rows.set('duvar-bosluk', { key: 'duvar-bosluk', group: 'Duvar', label: 'Düşülen kapı ve pencere boşluğu (tek yüz)', unit: 'm²', qty: cut.area, info: true });
   }
 
   const order = ['Duvar', 'Döşeme', 'Çatı', 'Mobilya ve yapı elemanı', 'Diğer'];
